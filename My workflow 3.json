@@ -1,0 +1,469 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {
+        "multipleMethods": true,
+        "path": "c9d1605d-d8c0-4075-97c4-cc1bac14f669",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -432,
+        208
+      ],
+      "id": "fe358b9a-e2c0-4102-b58b-e8f83993aa60",
+      "name": "Webhook",
+      "webhookId": "c9d1605d-d8c0-4075-97c4-cc1bac14f669"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v25.0/{{ $('Webhook').item.json.body.entry[0].messaging[0].recipient.id }}/messages ",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_token",
+              "value": "EAAZCOToicEUgBRTAmkdWTDtZAJASgQVUoH7ES1E7ht6BQNSlSKLCV8xVFi7YVREEuiyLqUXFp7FDLdkovZB0ZAAnneLz7BzXxZCruHhwjl6dzO4vZBt5Yk3ZCCMZADCUno1n0yhh7fiFQgrOdySR1ZC88rGL9tVNg0L9BZCLAOPrkFIEDZBbvUZCjx2LSZBEYZCVNnlry3tQhbJCUYewZDZD"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"recipient\": {\n    \"id\": \"{{ $('Webhook').item.json.body.entry[0].messaging[0].sender.id }}\"\n  },\n  \"messaging_type\": \"RESPONSE\",\n  \"message\": {\n    \"text\": \"{{ $json.reply }}\"\n  }\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        688,
+        192
+      ],
+      "id": "5dbbc66f-fa0f-4eea-9bca-8f2530efa92d",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ce72b9b3-8f3e-46fe-91fd-e0f06085fdb7",
+              "leftValue": "={{ $json.query['hub.mode'] }}",
+              "rightValue": "subscribe",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "ba68377b-6542-49da-ab3a-c6908a15a8a7",
+              "leftValue": "={{ $json.query.hub_verify_token }}",
+              "rightValue": "n8n-abc",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -208,
+        96
+      ],
+      "id": "1308766f-ac3b-4e14-a1d9-6fcb2a4ceaf4",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query.hub_challenge }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8bb064fd-a16a-42f5-9519-18b5e0a8dce9",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "value": "rooms",
+          "mode": "list",
+          "cachedResultName": "rooms"
+        },
+        "where": {
+          "values": [
+            {
+              "column": "room_type",
+              "value": "={{ $json.entity }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        336,
+        368
+      ],
+      "id": "0c547dd2-b488-46ad-8444-e21ffef7cac7",
+      "name": "Select rows from a table",
+      "credentials": {
+        "postgres": {
+          "id": "T8Vdg5D9yjuBu3jL",
+          "name": "Postgres account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const data = $json;\n\nconst intent = $('Code1').item.json.intent;\nlet reply = \"Xin lỗi, tôi chưa hiểu.\";\n\n// Hỏi giá\nif (intent === \"ask_price\") {\n\n    reply = `${data.room_type} có giá ${data.price} VNĐ/đêm.`;\n}\n\n// Hỏi còn phòng không\nelse if (intent === \"ask_room\") {\n\n    if (data.available) {\n        reply = `${data.room_type} hiện còn phòng.`;\n    } else {\n        reply = `${data.room_type} hiện đã hết phòng.`;\n    }\n}\n\n// FAQ\nelse if (data.answer) {\n\n    reply = data.answer;\n}\n\nreturn {\n    reply\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        192
+      ],
+      "id": "ef0519b5-8a16-429c-a383-0aa230f3a8e9",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "ask_price",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "4e59fdc5-61ff-40ae-afe4-4591ac0fb773"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ff9f1b7f-be2d-4cb0-8383-fc498db18b57",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "ask_room",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "bb2d18d4-b692-4e32-8990-56aa728dbc84",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "ask_faq",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        80,
+        336
+      ],
+      "id": "64f1c631-8aee-4b69-9cad-0f017af70053",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "value": "rooms",
+          "mode": "list",
+          "cachedResultName": "rooms"
+        },
+        "where": {
+          "values": [
+            {
+              "column": "room_type",
+              "value": "={{ $json.entity }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        336,
+        528
+      ],
+      "id": "b32d8137-7189-474c-830a-c2c569e67466",
+      "name": "Select rows from a table1",
+      "alwaysOutputData": false,
+      "credentials": {
+        "postgres": {
+          "id": "T8Vdg5D9yjuBu3jL",
+          "name": "Postgres account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const msg = $json.body.entry[0].messaging[0].message.text.toLowerCase();\n\nlet intent = \"unknown\";\nlet entity = null;\nlet keyword = null;\n\n// Intent\nif (msg.includes(\"giá\")) {\n    intent = \"ask_price\";\n}\nelse if (\n    msg.includes(\"wifi\") ||\n    msg.includes(\"check in\") ||\n    msg.includes(\"đỗ xe\")\n) {\n    intent = \"ask_faq\";\n}\nelse if (msg.includes(\"phòng\")) {\n    intent = \"ask_room\";\n}\n\n// FAQ keyword\nif (msg.includes(\"wifi\")) {\n    keyword = \"wifi\";\n}\nelse if (msg.includes(\"check in\")) {\n    keyword = \"check in\";\n}\nelse if (\n    msg.includes(\"đỗ xe\") ||\n    msg.includes(\"bãi xe\")\n) {\n    keyword = \"parking\";\n}\n\n// Room entity\nif (msg.includes(\"đôi\")) {\n    entity = \"Phòng đôi\";\n}\nelse if (msg.includes(\"vip\")) {\n    entity = \"Phòng VIP\";\n}\n\nreturn {\n    intent,\n    entity,\n    keyword,\n    message: msg\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        336
+      ],
+      "id": "86c6dcf3-129d-4437-aceb-8b61cfb23e78",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "value": "faq",
+          "mode": "list",
+          "cachedResultName": "faq"
+        },
+        "where": {
+          "values": [
+            {
+              "column": "keyword",
+              "value": "={{ $json.keyword }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        336,
+        688
+      ],
+      "id": "975b2f03-d6a6-45c4-8544-aa2c40011e8b",
+      "name": "Select rows from a table2",
+      "alwaysOutputData": false,
+      "credentials": {
+        "postgres": {
+          "id": "T8Vdg5D9yjuBu3jL",
+          "name": "Postgres account 4"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Select rows from a table",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Select rows from a table1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Select rows from a table2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2b5947a6-ab1a-4e11-a5cd-cc50d035d571",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4579cf84b9e25eaf74554264959c585079f2f2935257c523653eb9ac862a4e13"
+  },
+  "id": "sukzkExTCFJYdT5d",
+  "tags": []
+}
